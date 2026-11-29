@@ -100,7 +100,7 @@ flowchart LR
     BrowserA[Candidate browser] <-->|Direct WebRTC media| BrowserB[Interviewer browser]
     Local --> API
     API --> DB[(MySQL<br/>users · sessions · rooms · results)]
-    API --> Files[(Private data folder<br/>uploads · Chroma · caches · backups)]
+    API --> Files[(Private data folder<br/>uploads · caches · backups)]
     API --> AI[Ollama · LangChain · LangGraph<br/>local AI and retrieval]
     API --> Whisper[Optional Faster-Whisper<br/>consented speech analysis]
     API --> Docker[Docker CLI<br/>restricted Python runner]
