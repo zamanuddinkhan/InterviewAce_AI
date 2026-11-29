@@ -25,7 +25,7 @@ flowchart LR
         API[FastAPI · one Uvicorn worker<br/>auth · validation · authorization · APIs]
         WS[Room WebSocket manager<br/>in-process connections and tickets]
         SQL[(MySQL<br/>accounts · sessions · interviews · rooms · events · results)]
-        Disk[(Private project data folder<br/>uploads · Chroma index · local caches · logs · backups)]
+        Disk[(Private project data folder<br/>uploads · local caches · logs · backups)]
         AI[Ollama<br/>Qwen chat · Nomic embeddings]
         Graph[LangChain · LangGraph<br/>retrieval · adaptive solo practice]
         Whisper[Optional Faster-Whisper<br/>local CPU transcription]
@@ -66,9 +66,9 @@ WebSockets carry room chat, timer updates, interviewer questions, shared code/re
 
 MySQL is the durable source for user accounts, password/session metadata, solo interviews/questions/answers, peer room membership and state, room events, document metadata, resume analysis, feedback, and reports. SQLAlchemy models and the connection setup are in `backend/app/models.py` and `backend/app/db.py`. Passwords are stored as Argon2 hashes; only a digest of each browser session token is persisted.
 
-The `data/` directory holds private uploaded files and local runtime state such as the optional Chroma knowledge collection, Docker CLI configuration, Hugging Face model caches, logs, and generated backups. Relative cache paths are resolved against the checkout root, so moving the project does not keep old absolute cache paths. Uploaded resumes and shared room documents are served only through authenticated APIs; they are not placed in Vercel's public static directory. Backups are explicit operator actions and are separate copies with their own retention policy.
+The `data/` directory holds private uploaded files and local runtime state such as Docker CLI configuration, Hugging Face model caches, logs, and generated backups. Relative cache paths are resolved against the checkout root, so moving the project does not keep old absolute cache paths. Uploaded resumes and shared room documents are served only through authenticated APIs; they are not placed in Vercel's public static directory. Backups are explicit operator actions and are separate copies with their own retention policy.
 
-Ollama provides the configured local Qwen chat model and Nomic embedding model. LangChain connects model calls and retrieval; LangGraph manages solo interview question/evaluation transitions. Peer document retrieval extracts supported text locally, embeds and ranks passages for that request, and asks Ollama for a private draft. The optional solo Chroma index is built from curated `knowledge/` notes by `python -m backend.ingest`; private peer documents are not added to that shared index. Faster-Whisper is an optional local CPU service for consented speech analysis. The browser's installed local speech voices are used for read-aloud; there is no remote speech API in that feature.
+Ollama provides the configured local Qwen chat model and Nomic embedding model. LangChain connects model calls and retrieval; LangGraph manages solo interview question/evaluation transitions. Solo practice ranks passages from curated `knowledge/` text notes locally, without a native vector database. Peer document retrieval extracts supported text locally, embeds and ranks passages for that request, and asks Ollama for a private draft. Private peer documents are not added to the shared knowledge notes. Faster-Whisper is an optional local CPU service for consented speech analysis. The browser's installed local speech voices are used for read-aloud; there is no remote speech API in that feature.
 
 Candidate Python submissions are passed by the API to the Docker CLI and run in a disposable, network-disabled container with resource limits. The host never evaluates submitted Python as a fallback. The Docker daemon remains a privileged host service and must not be exposed to the public internet. `.env` holds private database credentials and signing keys and must not be committed or uploaded to Vercel; Vercel's public files contain the public backend hostname only.
 
@@ -200,7 +200,7 @@ Peer retrieval extracts PDF page, DOCX section and PPTX slide text, or uses an i
 
 Resume analysis runs automatically on candidate resume upload. It checks contact, education, projects, experience, skills, readable length and measurable details. Those checks contribute 80%; room-topic keyword relevance contributes 20% when meaningful target terms exist. Findings, matched/missing terms and three suggestions are retained with the PDF. This estimates resume quality, not truth or verified qualifications. New uploads provide comparison history while retained; deleting a document removes its stored analysis and changes reports derived from retained records.
 
-Solo RAG uses the curated `knowledge/` notes and optional local Chroma index populated by `python -m backend.ingest`. Private peer documents are not added to that global collection.
+Solo retrieval uses curated `.txt` files in `knowledge/`, read directly at request time. `python -m backend.ingest` lists available notes; there is no index to build. Private peer documents are not added to the shared notes.
 
 ## 9. Communication and consent
 
