@@ -77,7 +77,7 @@ To stop the backend process, press **Ctrl+C** in the CMD window running `run.cmd
 - Responsive candidate/interviewer dashboards with accessible forms, inline errors, offline notices and keyboard navigation.
 - One shared navigation header/footer, Created by Zaman & Saloni credit, sharp text/native score bars, and a saved sun/moon theme with a pure black dark page and neutral gray surfaces.
 - A persistent logged-in Home with separate AI Practice, Peer Rooms, History and Profile views. Room tabs separate live media, coding, shared files and reports.
-- A labeled illustrated AI coach, optional installed-local-voice read-aloud, camera preview and consented local answer transcription. This is not a photorealistic human video generator.
+- A labeled illustrated AI coach, optional installed-local-voice read-aloud, camera preview and consented browser speech-to-text dictation. This is not a photorealistic human video generator.
 - Custom AI interview focus and 1–50 questions, first-initial preview while the camera is off, accessible camera/microphone/power icons, and public Services, Contact, Terms and Privacy information.
 - Two-person peer rooms, invitations and a server-controlled maximum 15-minute timer.
 - WebSocket chat, read-only interviewer code view, shared results and direct WebRTC audio/video.
