@@ -23,7 +23,7 @@ The supplied PDFs are requirement references. Embedded prompts such as “Conver
 - HTML/CSS/JavaScript and native HTML meter charts replace React, TypeScript, Vite, Tailwind and Recharts.
 - Native textarea replaces Monaco; syntax highlighting is not included.
 - Python-only coding follows the user's language restriction; C++ is excluded.
-- Existing pypdf/Chroma remain. Private PDF/DOCX/PPTX/image-caption retrieval uses local embedding cosine search without a shared vector index; built-in ZIP/XML handles Office text, and no paid OCR or document service is required.
+- pypdf supports resume parsing. Solo practice retrieves curated local text notes without a native vector database. Private PDF/DOCX/PPTX/image-caption retrieval uses local embedding cosine search without a shared vector index; built-in ZIP/XML handles Office text, and no paid OCR or document service is required.
 - LangChain/Ollama and LangGraph remain; no paid LLM/compiler/email/media service.
 - Direct WebRTC supports local demos. Managed media and TURN hosting are excluded.
 - Faster-Whisper is optional. Missing models/dependencies produce unavailable responses, never invented analysis.
