@@ -8,7 +8,6 @@ DATA_DIR = ROOT / 'data'
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 UPLOAD_DIR = DATA_DIR / 'resumes'
 UPLOAD_DIR.mkdir(exist_ok=True)
-CHROMA_DIR = DATA_DIR / 'chroma_db'
 
 
 def _resolve_project_path(name: str):
