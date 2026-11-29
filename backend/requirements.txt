@@ -11,4 +11,3 @@ pypdf>=5,<7
 requests>=2.31,<3
 langchain-ollama>=0.3,<2
 langgraph>=0.2,<2
-chromadb>=1,<3
