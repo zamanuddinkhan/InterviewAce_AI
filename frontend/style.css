@@ -291,7 +291,7 @@ button:not(:disabled):active {
 
 .practice-preview {
   display:grid;
-  gap:18px;
+  gap:12px;
   margin:32px 0;
   max-width:480px
 }
@@ -299,7 +299,11 @@ button:not(:disabled):active {
 .practice-preview>div {
   display:grid;
   grid-template-columns:38px 1fr;
-  column-gap:13px
+  column-gap:13px;
+  padding:12px;
+  border:1px solid #dfe7f2;
+  border-radius:13px;
+  background:#ffffffa8
 }
 
 .practice-preview span {
