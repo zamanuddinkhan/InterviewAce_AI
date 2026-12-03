@@ -1,23 +1,23 @@
-﻿'use strict';
+'use strict';
 window.Peer = (() => {
   let mounted = false, room = null, socket = null, stream = null, pc = null, recorder = null;
-  let reconnect = null, codeDebounce = null, candidates = [], recordingChunks = [], lastStatus = '', refreshing = false, refreshAgain = false, connecting = false;
+  let reconnect = null, codeDebounce = null, assessmentTicker = null, codeAutosave = true, candidates = [], recordingChunks = [], lastStatus = '', refreshing = false, refreshAgain = false, connecting = false;
   let mounting = null, roomTab = 'live', devices = null, makingOffer = false, ignoreOffer = false, problemDraftActive = false, syncedProblemState = '';
   let remoteStream = null, previewUrl = null;
   const deletionTimers = new Map();
   const PROBLEM_BANK = {
     sum: {title:'Sum two integers',statement:'Read two integers from standard input and print their sum.',constraints:'Both integers are between -1,000,000 and 1,000,000.',starter:'a, b = map(int, input().split())\n# Print the sum',tests:[{input:'2 3\n',expected:'5'},{input:'-1 4\n',expected:'3'}]},
-    reverse: {title:'Reverse a string',statement:'Read one line and print its characters in reverse order.',constraints:'The input contains 1â€“1,000 characters.',starter:'text = input()\n# Print the reversed text',tests:[{input:'hello\n',expected:'olleh'},{input:'python\n',expected:'nohtyp'}]},
+    reverse: {title:'Reverse a string',statement:'Read one line and print its characters in reverse order.',constraints:'The input contains 1–1,000 characters.',starter:'text = input()\n# Print the reversed text',tests:[{input:'hello\n',expected:'olleh'},{input:'python\n',expected:'nohtyp'}]},
     palindrome: {title:'Check a palindrome',statement:'Read one word and print True if it reads the same forwards and backwards when letter case is ignored; otherwise print False.',constraints:'The input is one non-empty word containing letters.',starter:'word = input().strip().lower()\n# Print whether word is a palindrome',tests:[{input:'Racecar\n',expected:'True'},{input:'Interview\n',expected:'False'}]},
-    factorial: {title:'Calculate a factorial',statement:'Read a non-negative integer n and print n factorial. By definition, 0 factorial is 1.',constraints:'0 â‰¤ n â‰¤ 20.',starter:'n = int(input())\n# Calculate and print n factorial',tests:[{input:'0\n',expected:'1'},{input:'5\n',expected:'120'}]},
+    factorial: {title:'Calculate a factorial',statement:'Read a non-negative integer n and print n factorial. By definition, 0 factorial is 1.',constraints:'0 ≤ n ≤ 20.',starter:'n = int(input())\n# Calculate and print n factorial',tests:[{input:'0\n',expected:'1'},{input:'5\n',expected:'120'}]},
     maximum: {title:'Find the largest of three numbers',statement:'Read three space-separated integers and print the largest.',constraints:'The input always contains exactly three integers.',starter:'numbers = list(map(int, input().split()))\n# Print the largest number',tests:[{input:'3 9 4\n',expected:'9'},{input:'-5 -2 -8\n',expected:'-2'}]},
     vowels: {title:'Count vowels',statement:'Read a line and print the number of English vowels (a, e, i, o, u), ignoring letter case.',constraints:'The line contains at most 1,000 characters.',starter:'text = input().lower()\n# Count and print the vowels',tests:[{input:'InterviewAce\n',expected:'6'},{input:'rhythm\n',expected:'0'}]},
-    fibonacci: {title:'Find a Fibonacci number',statement:'Read n and print the zero-indexed Fibonacci number F(n), where F(0)=0 and F(1)=1.',constraints:'0 â‰¤ n â‰¤ 30.',starter:'n = int(input())\na, b = 0, 1\n# Calculate F(n) and print it',tests:[{input:'0\n',expected:'0'},{input:'7\n',expected:'13'}]},
-    prime: {title:'Check for a prime number',statement:'Read an integer and print True if it is prime; otherwise print False.',constraints:'2 â‰¤ n â‰¤ 1,000,000.',starter:'n = int(input())\n# Check whether n is prime',tests:[{input:'2\n',expected:'True'},{input:'21\n',expected:'False'}]},
+    fibonacci: {title:'Find a Fibonacci number',statement:'Read n and print the zero-indexed Fibonacci number F(n), where F(0)=0 and F(1)=1.',constraints:'0 ≤ n ≤ 30.',starter:'n = int(input())\na, b = 0, 1\n# Calculate F(n) and print it',tests:[{input:'0\n',expected:'0'},{input:'7\n',expected:'13'}]},
+    prime: {title:'Check for a prime number',statement:'Read an integer and print True if it is prime; otherwise print False.',constraints:'2 ≤ n ≤ 1,000,000.',starter:'n = int(input())\n# Check whether n is prime',tests:[{input:'2\n',expected:'True'},{input:'21\n',expected:'False'}]},
     deduplicate: {title:'Remove duplicate numbers',statement:'Read space-separated integers and print each number once, preserving its first-seen order.',constraints:'The input contains at least one integer.',starter:'numbers = list(map(int, input().split()))\n# Print unique numbers in their original order',tests:[{input:'1 2 1 3 2\n',expected:'1 2 3'},{input:'4 4 4\n',expected:'4'}]},
     secondLargest: {title:'Find the second-largest distinct number',statement:'Read space-separated integers and print the second-largest distinct value.',constraints:'The input contains at least two distinct integers.',starter:'numbers = list(map(int, input().split()))\n# Find and print the second-largest distinct number',tests:[{input:'4 1 7 7 3\n',expected:'4'},{input:'10 2 8\n',expected:'8'}]},
-    binarySearch: {title:'Binary search',statement:'Read n, then n sorted space-separated integers, then a target. Print the target index (zero-based), or -1 if it is absent.',constraints:'The list is sorted in ascending order and 0 â‰¤ n â‰¤ 1,000.',starter:'n = int(input())\nvalues = list(map(int, input().split()))\ntarget = int(input())\n# Print the zero-based index or -1',tests:[{input:'5\n1 3 5 7 9\n7\n',expected:'3'},{input:'4\n2 4 6 8\n5\n',expected:'-1'}]},
-    fizzBuzz: {title:'FizzBuzz',statement:'Read n. For each number from 1 through n, print FizzBuzz when divisible by both 3 and 5, Fizz when divisible by 3, Buzz when divisible by 5, or the number otherwise. Print one result per line.',constraints:'1 â‰¤ n â‰¤ 100.',starter:'n = int(input())\nfor number in range(1, n + 1):\n    pass  # Replace this line with the FizzBuzz rules',tests:[{input:'5\n',expected:'1\n2\nFizz\n4\nBuzz'},{input:'3\n',expected:'1\n2\nFizz'}]}
+    binarySearch: {title:'Binary search',statement:'Read n, then n sorted space-separated integers, then a target. Print the target index (zero-based), or -1 if it is absent.',constraints:'The list is sorted in ascending order and 0 ≤ n ≤ 1,000.',starter:'n = int(input())\nvalues = list(map(int, input().split()))\ntarget = int(input())\n# Print the zero-based index or -1',tests:[{input:'5\n1 3 5 7 9\n7\n',expected:'3'},{input:'4\n2 4 6 8\n5\n',expected:'-1'}]},
+    fizzBuzz: {title:'FizzBuzz',statement:'Read n. For each number from 1 through n, print FizzBuzz when divisible by both 3 and 5, Fizz when divisible by 3, Buzz when divisible by 5, or the number otherwise. Print one result per line.',constraints:'1 ≤ n ≤ 100.',starter:'n = int(input())\nfor number in range(1, n + 1):\n    pass  # Replace this line with the FizzBuzz rules',tests:[{input:'5\n',expected:'1\n2\nFizz\n4\nBuzz'},{input:'3\n',expected:'1\n2\nFizz'}]}
   };
   const REPORT_COMPONENTS = [
     {key:'coding',title:'Coding',weight:.4,source:'Submit a final solution from the Coding editor.'},
@@ -45,12 +45,23 @@ window.Peer = (() => {
       el('peerCode').value = languageStarter(selected, room.problem);
       updateEditorLineNumbers();
       room.problem = {...room.problem, language: selected};
-      clearTimeout(codeDebounce);
-      codeDebounce = setTimeout(() => {
-        try { send({type:'code', source:el('peerCode').value, language:selected}); }
-        catch (error) { toast(error.message, true); }
-      }, 400);
+      scheduleCodeSave();
     }
+  }
+  function saveCodeNow() {
+    try {
+      send({type:'code', source:el('peerCode').value, language:el('languageSelect').value});
+      el('codeSaveStatus').textContent='Saved to room';
+    } catch (error) {
+      el('codeSaveStatus').textContent='Waiting to reconnect';
+      toast(error.message, true);
+    }
+  }
+  function scheduleCodeSave() {
+    clearTimeout(codeDebounce);
+    if (!codeAutosave) { el('codeSaveStatus').textContent='Autosave off · changes not synced'; return; }
+    el('codeSaveStatus').textContent='Saving…';
+    codeDebounce=setTimeout(saveCodeNow,400);
   }
   const action = fn => async event => {
     event?.preventDefault();
@@ -75,6 +86,13 @@ window.Peer = (() => {
       ? `${hours}:${String(minutes).padStart(2,'0')}:${String(remainder).padStart(2,'0')}`
       : `${String(minutes).padStart(2,'0')}:${String(remainder).padStart(2,'0')}`;
   }
+  function updateAssessmentClock() {
+    const deadline=Number(room?.problem?.assessment_deadline_at||0);
+    const remaining=deadline?Math.max(0,Math.ceil(deadline-Date.now()/1000)):null;
+    el('assessmentTimer').textContent=remaining===null?'--:--':formatDuration(remaining);
+    el('assessmentTimer').classList.toggle('low',remaining!==null&&remaining<=60);
+    if (remaining===0&&room) controls();
+  }
   const request = (path, body, method = 'POST') => api('/rooms/' + room.id + path,
     {method, ...(body === undefined ? {} : {body: JSON.stringify(body)})});
   const send = data => { if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(data)); else throw new Error('Room connection is offline. Reconnect before continuing.'); };
@@ -86,7 +104,7 @@ window.Peer = (() => {
   function setupProblemBank() {
     const topicFilter=el('bankTopicFilter');[...new Set(Object.keys(PROBLEM_BANK).map(key=>bankMeta(key)[0]))].sort().forEach(topic=>topicFilter.add(new Option(topic,topic)));
     const updateOptions=()=>{const select=el('problemBank'),prior=select.value,query=el('problemSearch').value.trim().toLowerCase(),topic=topicFilter.value,difficulty=el('bankDifficultyFilter').value;select.replaceChildren();
-      for(const [key,problem] of Object.entries(PROBLEM_BANK)){const meta=bankMeta(key);if((topic&&meta[0]!==topic)||(difficulty&&meta[1]!==difficulty)||(query&&!(problem.title+' '+meta[0]+' '+problem.statement).toLowerCase().includes(query)))continue;select.add(new Option(problem.title+' Â· '+meta[1],key));}
+      for(const [key,problem] of Object.entries(PROBLEM_BANK)){const meta=bankMeta(key);if((topic&&meta[0]!==topic)||(difficulty&&meta[1]!==difficulty)||(query&&!(problem.title+' '+meta[0]+' '+problem.statement).toLowerCase().includes(query)))continue;select.add(new Option(problem.title+' · '+meta[1],key));}
       select.add(new Option('Write a custom problem','custom'));select.value=[...select.options].some(option=>option.value===prior)?prior:(select.options[0]?.value||'custom');updateProblemForm();};
     el('problemSearch').oninput=updateOptions;topicFilter.onchange=updateOptions;el('bankDifficultyFilter').onchange=updateOptions;el('problemBank').onchange=()=>{problemDraftActive=true;updateProblemForm();};updateOptions();
   }
@@ -104,11 +122,11 @@ window.Peer = (() => {
     el('peerRoom').querySelectorAll('[name=allowedLanguage]').forEach(input=>input.checked=(problem.allowed_languages||['python']).includes(input.value));if(problem.deadline_at){const date=new Date(problem.deadline_at*1000);el('problemDeadline').value=new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);}else el('problemDeadline').value='';el('problemModeHelp').textContent='Assigned challenge settings. Edit and update before the candidate submits.';el('problemSubmit').textContent='Update coding problem';
   }
   function renderExamples(target,tests) {target.replaceChildren();if(!tests?.length){line(target,'No public examples have been added yet.');return;}tests.forEach((test,index)=>{const item=document.createElement('article');item.className='problem-example';line(item,'Example '+(index+1),'strong');line(item,'Input\n'+(test.input??''),'pre');line(item,'Output\n'+(test.expected??''),'pre');target.append(item);});}
-  function renderProblemPreview() {if(!room||room.role!=='interviewer'||room.problem&&!problemDraftActive)return;const draft=problemDraft();el('sharedProblemTitle').textContent=draft.title||'Problem preview';el('sharedProblemMeta').textContent=(draft.topic||'Topic')+' Â· '+(draft.difficulty||'medium').toUpperCase();el('sharedProblemStatement').textContent=draft.statement||'Add a problem statement in the form to preview it.';el('sharedProblemConstraints').textContent=draft.constraints||'No constraints provided.';renderExamples(el('sharedProblemTests'),draft.tests);el('editorHint').textContent='Preview only. Assign the problem to share it with the candidate.';}
+  function renderProblemPreview() {if(!room||room.role!=='interviewer'||room.problem&&!problemDraftActive)return;const draft=problemDraft();el('sharedProblemTitle').textContent=draft.title||'Problem preview';el('sharedProblemMeta').textContent=(draft.topic||'Topic')+' · '+(draft.difficulty||'medium').toUpperCase();el('sharedProblemStatement').textContent=draft.statement||'Add a problem statement in the form to preview it.';el('sharedProblemConstraints').textContent=draft.constraints||'No constraints provided.';renderExamples(el('sharedProblemTests'),draft.tests);el('editorHint').textContent='Preview only. Assign the problem to share it with the candidate.';}
   async function show() {
     if (!mounted) {
       if (!mounting) mounting = (async () => {
-      const markup = await fetch('/assets/peer.html?v=3.5.4').then(r => { if (!r.ok) throw new Error('Workspace could not load. Refresh to try again.'); return r.text(); });
+      const markup = await fetch('/assets/peer.html?v=3.5.5').then(r => { if (!r.ok) throw new Error('Workspace could not load. Refresh to try again.'); return r.text(); });
       const wrapper = document.createElement('div'); wrapper.id = 'peerWorkspace'; wrapper.innerHTML = markup;
       const solo = document.createElement('section'); solo.className = 'solo-studio'; solo.id='soloStudio';
       while (el('workspace').firstChild) solo.append(el('workspace').firstChild);
@@ -146,8 +164,9 @@ window.Peer = (() => {
     el('peerRoom').querySelectorAll('#sendQuestion button, #problemForm button, #peerChatForm button').forEach(button=>button.disabled=!active);
     const submitted=room.events?.some(event=>event.kind==='submission');
     el('problemSubmit').disabled = !active || !!submitted;
-    const assessmentExpired=!!room.problem?.assessment_deadline_at&&Number(room.problem_remaining_seconds||0)<=0;el('runCode').disabled=el('submitCode').disabled=!active||!candidate||!room.problem||submitted||assessmentExpired;
+    const assessmentExpired=!!room.problem?.assessment_deadline_at&&Number(room.problem.assessment_deadline_at)<=Date.now()/1000;el('runCode').disabled=el('submitCode').disabled=!active||!candidate||!room.problem||submitted||assessmentExpired;
     el('peerCode').readOnly=!candidate||!active||!!submitted||assessmentExpired;
+    el('autosaveToggle').disabled=!candidate||!active||!!submitted||assessmentExpired;
     el('enableMedia').disabled=ended;
     el('callPeer').disabled=ended || !room.candidate_joined || socket?.readyState!==WebSocket.OPEN;
     const callState = pc?.connectionState;
@@ -268,7 +287,7 @@ window.Peer = (() => {
     el('localInitial').textContent = (names.local || '?').trim().charAt(0).toUpperCase();
     el('remoteInitial').textContent = (names.remote || '?').trim().charAt(0).toUpperCase();
     el('remoteCameraStatus').textContent = names.remote ? 'Camera is off' : 'Waiting for your peer to connect';
-    const statusText=room.status==='waiting' ? (room.candidate_joined?'Candidate joined â€” ready to start':'Waiting for a candidate') : room.status==='active'?'Interview in progress':'Interview completed';
+    const statusText=room.status==='waiting' ? (room.candidate_joined?'Candidate joined — ready to start':'Waiting for a candidate') : room.status==='active'?'Interview in progress':'Interview completed';
     el('peerIdentity').textContent=`You are the ${room.role}. ${statusText}.`;
     el('peerRoomCode').textContent=`Room code: ${room.id}`;
     el('timerLabel').textContent=room.status==='active'?'Time remaining':room.status==='completed'?'Session ended':'Session duration';
@@ -287,11 +306,11 @@ window.Peer = (() => {
     for(const option of el('languageSelect').options)option.disabled=!enabledLanguages.includes(option.value);
     el('languageSelect').disabled=interviewer||room.status!=='active';el('peerCode').readOnly=interviewer||room.status!=='active';if(document.activeElement!==el('peerCode')||interviewer)el('peerCode').value=room.code;updateEditorLineNumbers();
     const previewing=interviewer&&(!room.problem||problemDraftActive);const problem=previewing?problemDraft():room.problem;
-    el('sharedProblemTitle').textContent=problem?.title||(previewing?'Problem preview':'Waiting for a problem');el('sharedProblemMeta').textContent=problem?(problem.topic||'Algorithms')+' Â· '+(problem.difficulty||'medium').toUpperCase():'';
+    el('sharedProblemTitle').textContent=problem?.title||(previewing?'Problem preview':'Waiting for a problem');el('sharedProblemMeta').textContent=problem?(problem.topic||'Algorithms')+' · '+(problem.difficulty||'medium').toUpperCase():'';
     el('sharedProblemStatement').textContent=problem?.statement||'';el('sharedProblemConstraints').textContent=problem?.constraints||'No constraints provided.';renderExamples(el('sharedProblemTests'),problem?.tests||[]);
-    el('assessmentTimer').textContent=room.problem?.assessment_deadline_at?formatDuration(room.problem_remaining_seconds):'--:--';el('assessmentTimer').classList.toggle('low',room.problem_remaining_seconds>0&&room.problem_remaining_seconds<=60);
+    updateAssessmentClock();
     el('editorHint').textContent=interviewer
-      ? (previewing ? 'This is a live preview. Click Assign coding problem to send this challenge to the candidate.' : 'You are the interviewer: this is the candidateâ€™s read-only code. The assigned problem is shown above.')
+      ? (previewing ? 'This is a live preview. Click Assign coding problem to send this challenge to the candidate.' : 'You are the interviewer: this is the candidate’s read-only code. The assigned problem is shown above.')
       : room.status!=='active'?`Your ${languageLabel(language)} editor is here. It unlocks when the interviewer starts the session.`:!problem?'You can write code now. Run and Submit unlock after the interviewer assigns a problem.':'Write your solution below, run the tests, then submit your final answer.';
     const chat = el('peerChat'); chat.replaceChildren();
     const participantNames = new Map([
@@ -313,13 +332,13 @@ window.Peer = (() => {
     el('peerChatForm').querySelector('button[type="submit"]').disabled = !chatAvailable;
     const executions = room.events.filter(e => ['execution', 'submission'].includes(e.kind));
     if(executions.length)renderExecutionResults(executions.at(-1).payload);
-    const submissions=room.events.filter(event=>['execution','submission'].includes(event.kind));const historyTarget=el('submissionHistory');historyTarget.replaceChildren();if(!submissions.length)line(historyTarget,'No submissions yet.');for(const [index,event] of submissions.slice().reverse().entries()){const payload=event.payload;line(historyTarget,`Attempt ${payload.attempt||submissions.length-index} Â· ${event.kind==='submission'?'Final submission':'Run'} Â· ${payload.verdict||'Executed'} Â· ${payload.score??payload.passed}/${payload.max_score??payload.total} points`,'div');}
+    const submissions=room.events.filter(event=>['execution','submission'].includes(event.kind));const historyTarget=el('submissionHistory');historyTarget.replaceChildren();if(!submissions.length)line(historyTarget,'No submissions yet.');for(const [index,event] of submissions.slice().reverse().entries()){const payload=event.payload;line(historyTarget,`Attempt ${payload.attempt||submissions.length-index} · ${event.kind==='submission'?'Final submission':'Run'} · ${payload.verdict||'Executed'} · ${payload.score??payload.passed}/${payload.max_score??payload.total} points`,'div');}
     const reviewEvent=room.events.filter(event=>event.kind==='code_review').at(-1);el('aiReviewSection').classList.toggle('hidden',!room.problem?.ai_feedback_enabled||!submissions.some(event=>event.kind==='submission'));el('codeReview').replaceChildren();if(reviewEvent)renderCodeReview(reviewEvent.payload);
     const docs = el('peerDocuments'); docs.replaceChildren();
     const selected = el('ragDocument').value; el('ragDocument').replaceChildren();
     for (const doc of room.documents) {
       const row = document.createElement('div'); row.className = 'document-row';
-      line(row, `${doc.filename} Â· ${doc.kind}`);
+      line(row, `${doc.filename} · ${doc.kind}`);
       const isImage = /\.(png|jpe?g|gif|webp)$/i.test(doc.filename);
       if (isImage) {
         const preview = line(row, 'Preview image', 'button'); preview.className = 'link';
@@ -355,6 +374,7 @@ window.Peer = (() => {
       api(`/rooms/${room.id}/report`).then(renderReport).catch(e => toast(e.message, true));
     }
     controls();tab(roomTab);
+    if(!assessmentTicker)assessmentTicker=setInterval(updateAssessmentClock,1000);
     if (lastStatus !== room.status) { lastStatus = room.status; history().catch(e => toast(e.message, true)); }
   }
   function renderDraft(draft) {
@@ -378,7 +398,7 @@ window.Peer = (() => {
     const intro = document.createElement('div'); intro.className = 'report-heading';
     const titleGroup = document.createElement('div'); line(titleGroup, 'INTERVIEW SUMMARY', 'span').className = 'eyebrow';
     line(titleGroup, 'Feedback & report', 'h2');
-    line(titleGroup, `${report.topic} Â· ${formatDuration(report.duration_seconds)}`, 'p').className = 'report-subtitle';
+    line(titleGroup, `${report.topic} · ${formatDuration(report.duration_seconds)}`, 'p').className = 'report-subtitle';
     intro.append(titleGroup); target.append(intro);
 
     const overview = document.createElement('section'); overview.className = `report-overview${availableCount ? '' : ' is-pending'}`;
@@ -436,7 +456,7 @@ window.Peer = (() => {
       line(coding, `${report.coding.passed} of ${report.coding.total} tests passed`, 'strong');
       for (const [index, test] of (report.coding.tests || []).entries()) {
         const row = document.createElement('div'); row.className = `report-test${test.passed ? ' is-passed' : ' is-failed'}`;
-        line(row, `Test Case: ${index + 1} Â· ${test.passed ? 'Passed' : 'Failed'}`, 'strong');
+        line(row, `Test Case: ${index + 1} · ${test.passed ? 'Passed' : 'Failed'}`, 'strong');
         if (test.output) line(row, `Output: ${test.output}`, 'p');
         if (test.error) line(row, `Error: ${test.error}`, 'p');
         coding.append(row);
@@ -466,7 +486,7 @@ window.Peer = (() => {
     if (report.resume) {
       const resume = section(target, 'Resume review');
       const checks = document.createElement('ul'); checks.className = 'report-check-list';
-      for (const [name, passed] of Object.entries(report.resume.checks || {})) line(checks, `${passed ? 'âœ“' : 'â€¢'} ${name.replaceAll('_', ' ')}`, 'li');
+      for (const [name, passed] of Object.entries(report.resume.checks || {})) line(checks, `${passed ? '✓' : '•'} ${name.replaceAll('_', ' ')}`, 'li');
       resume.append(checks);
       if (report.resume.matched_terms?.length) line(resume, `Relevant skills found: ${report.resume.matched_terms.join(', ')}`, 'p');
       if (report.resume.missing_terms?.length) line(resume, `Skills to add or demonstrate: ${report.resume.missing_terms.join(', ')}`, 'p');
@@ -653,6 +673,7 @@ window.Peer = (() => {
   }
   function close() {
     clearTimeout(reconnect); clearTimeout(codeDebounce); room = null; connecting = false;
+    if(assessmentTicker)clearInterval(assessmentTicker); assessmentTicker=null;
     problemDraftActive=false;syncedProblemState='';roomTab='live';
     if (socket) { socket.onclose = null; socket.close(); } socket = null; stopMedia();
     if (mounted) {
@@ -667,8 +688,8 @@ window.Peer = (() => {
   async function uploadAudio(file) {
     if (!el('audioConsent').checked) throw new Error('Consent is required before audio analysis.');
     const data = new FormData(); data.append('consent', 'true'); data.append('file', file);
-    el('audioStatus').textContent = 'Transcribing locallyâ€¦';
-    try { const result = await api(`/rooms/${room.id}/communication`, {method:'POST', body:data}); el('audioStatus').textContent = `Communication ${result.score}/100 Â· ${result.words_per_minute} words/min Â· ${result.filler_count} fillers. ${result.notice}`; }
+    el('audioStatus').textContent = 'Transcribing locally…';
+    try { const result = await api(`/rooms/${room.id}/communication`, {method:'POST', body:data}); el('audioStatus').textContent = `Communication ${result.score}/100 · ${result.words_per_minute} words/min · ${result.filler_count} fillers. ${result.notice}`; }
     catch (e) { el('audioStatus').textContent = e.message; throw e; }
   }
   function bind() {
@@ -698,19 +719,26 @@ window.Peer = (() => {
     el('problemForm').onsubmit=action(async()=>{
       let tests,hiddenTests=[];try{tests=JSON.parse(el('problemTests').value);}catch{throw new Error('Public test cases must be valid JSON.');}try{hiddenTests=el('problemHiddenTests').value.trim()?JSON.parse(el('problemHiddenTests').value):[];}catch{throw new Error('Hidden test cases must be valid JSON.');}
       const valid=list=>Array.isArray(list)&&list.every(test=>test&&typeof test.input==='string'&&typeof test.expected==='string'&&(test.points===undefined||(Number.isFinite(Number(test.points))&&Number(test.points)>=0)));
-      if(!valid(tests)||tests.length<1||tests.length>5)throw new Error('Add 1â€“5 public test cases with input and expected strings.');if(!valid(hiddenTests)||hiddenTests.length>50)throw new Error('Add no more than 50 valid hidden test cases.');
+      if(!valid(tests)||tests.length<1||tests.length>5)throw new Error('Add 1–5 public test cases with input and expected strings.');if(!valid(hiddenTests)||hiddenTests.length>50)throw new Error('Add no more than 50 valid hidden test cases.');
       const allowed_languages=[...el('problemForm').querySelectorAll('[name=allowedLanguage]:checked')].map(input=>input.value);if(!allowed_languages.length)throw new Error('Select at least one allowed language.');const default_language=el('problemDefaultLanguage').value;if(!allowed_languages.includes(default_language))throw new Error('The default language must also be enabled.');
       const deadlineValue=el('problemDeadline').value,deadline_at=deadlineValue?new Date(deadlineValue).getTime()/1000:null;const points=[...tests,...hiddenTests].reduce((sum,test)=>sum+Number(test.points??1),0);if(points<=0)throw new Error('At least one test case must award points.');
       await request('/problem',{...problemDraft(),tests:tests.map(test=>({...test,points:Number(test.points??1)})),hidden_tests:hiddenTests.map(test=>({...test,points:Number(test.points??1)})),time_limit_seconds:Number(el('problemTimeLimit').value)*60,deadline_at,allowed_languages,default_language,ai_feedback_enabled:el('problemAiFeedback').checked});problemDraftActive=false;await refresh();
     });
     el('generateProblem').onclick=action(async()=>{const language=el('problemDefaultLanguage').value;const generated=await request('/generate-problem',{topic:el('problemTopic').value||'Algorithms',difficulty:el('problemDifficulty').value,language});el('problemBank').value='custom';for(const [id,key] of [['problemTitle','title'],['problemTopic','topic'],['problemDifficulty','difficulty'],['problemStatement','statement'],['problemConstraints','constraints'],['problemStarter','starter']])el(id).value=generated[key]||'';el('problemTests').value=JSON.stringify(generated.tests||[],null,2);el('problemHiddenTests').value=JSON.stringify(generated.hidden_tests||[],null,2);problemDraftActive=true;renderProblemPreview();toast('AI draft generated. Review and edit it before assignment.');});
     ['problemTitle','problemTopic','problemDifficulty','problemStatement','problemConstraints','problemStarter','problemTests','problemHiddenTests'].forEach(id=>el(id).addEventListener('input',()=>{problemDraftActive=true;renderProblemPreview();}));
-    el('requestCodeReview').onclick=action(async()=>{el('codeReview').textContent='Reviewing the submitted solutionâ€¦';const review=await request('/code-review');renderCodeReview(review);});
+    el('requestCodeReview').onclick=action(async()=>{el('codeReview').textContent='Reviewing the submitted solution…';const review=await request('/code-review');renderCodeReview(review);});
     el('languageSelect').onchange = () => { setLanguage(el('languageSelect').value, true); };
+    el('autosaveToggle').onclick=()=>{
+      codeAutosave=!codeAutosave;
+      el('autosaveToggle').textContent=`Autosave: ${codeAutosave?'On':'Off'}`;
+      el('autosaveToggle').setAttribute('aria-pressed',String(codeAutosave));
+      if(codeAutosave)saveCodeNow();
+      else {clearTimeout(codeDebounce);el('codeSaveStatus').textContent='Autosave off · changes not synced';}
+    };
     updateEditorLineNumbers();
-    el('peerCode').oninput=()=>{updateEditorLineNumbers();el('codeSaveStatus').textContent='Savingâ€¦';clearTimeout(codeDebounce);codeDebounce=setTimeout(()=>{try{send({type:'code',source:el('peerCode').value,language:el('languageSelect').value});el('codeSaveStatus').textContent='Autosaved to room';}catch(error){el('codeSaveStatus').textContent='Waiting to reconnect';toast(error.message,true);}},400);};
+    el('peerCode').oninput=()=>{updateEditorLineNumbers();scheduleCodeSave();};
     el('peerCode').onscroll=()=>{updateEditorLineNumbers();const layer=el('peerCodeHighlight');layer.scrollTop=el('peerCode').scrollTop;layer.scrollLeft=el('peerCode').scrollLeft;};
-    for (const [id, final] of [['runCode',false],['submitCode',true]]) el(id).onclick = action(async () => { el('codeResults').textContent = 'Running in the local sandboxâ€¦'; try { const result = await request('/execute', {source:el('peerCode').value,language:el('languageSelect').value,final}); renderExecutionResults(result); await refresh(); } catch(e) { el('codeResults').textContent = e.message; throw e; } });
+    for (const [id, final] of [['runCode',false],['submitCode',true]]) el(id).onclick = action(async () => { el('codeResults').textContent = 'Running in the local sandbox…'; try { const result = await request('/execute', {source:el('peerCode').value,language:el('languageSelect').value,final}); renderExecutionResults(result); await refresh(); } catch(e) { el('codeResults').textContent = e.message; throw e; } });
     el('peerChatForm').onsubmit = action(async () => { send({type:'chat',text:el('peerMessage').value}); el('peerMessage').value = ''; });
     el('peerPdf').onchange = () => {
       const isImage = /\.(png|jpe?g|gif|webp)$/i.test(el('peerPdf').files[0]?.name || '');
@@ -726,7 +754,7 @@ window.Peer = (() => {
       if(!stream?.getTracks().length)await media();
       if(pc && ['failed','closed'].includes(pc.connectionState)){pc.close();pc=null;}
       makePC();
-      el('mediaStatus').textContent='Connecting to your peerâ€¦';
+      el('mediaStatus').textContent='Connecting to your peer…';
     });
     el('toggleMic').onclick=action(()=>devices.toggle('audio'));
     el('toggleCamera').onclick=action(()=>devices.toggle('video'));
