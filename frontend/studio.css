@@ -227,6 +227,9 @@
 .assessment-setting-grid>.inline-option { grid-column:1/-1; }
 .assessment-setting-grid>.inline-option { display:flex; align-items:center; gap:9px; width:max-content; max-width:100%; margin:0; padding:10px 12px; border:1px solid var(--line); border-radius:9px; background:var(--surface-soft); line-height:1.4; }
 .assessment-setting-grid>.inline-option input { flex:0 0 auto; }
+.assessment-help { margin:0 0 12px; line-height:1.5; }
+#problemForm fieldset.language-options label { padding:7px 10px; border:1px solid var(--line); border-radius:8px; background:var(--surface-soft); }
+#problemForm fieldset.language-options input { accent-color:var(--blue); }
 .assessment-clock { display:flex; align-items:center; justify-content:center; gap:9px; min-width:max-content; white-space:nowrap; }
 .assessment-clock .small { white-space:nowrap; }
 .editor-save-controls { display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
