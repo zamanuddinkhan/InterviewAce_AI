@@ -18,23 +18,23 @@
 }
 
 :root[data-theme="dark"] {
-  --bg: #000;
-  --ink: #edf0f5;
-  --muted: #a2aab6;
-  --line: #292c32;
-  --blue: #719cff;
-  --blue2: #5888ed;
-  --pale: #141414;
+  --bg: #0b0f14;
+  --ink: #e8edf5;
+  --muted: #a3afbf;
+  --line: #283342;
+  --blue: #82aaff;
+  --blue2: #6592f0;
+  --pale: #151d28;
   --green: #75d6a2;
-  --surface: #101010;
-  --surface-soft: #181818;
-  --surface-accent: #242424;
-  --header-surface: #090a0cf5;
-  --hero-glow: #08090b;
-  --accent-text: #91b2ff;
-  --label-text: #dce1e9;
-  --field-border: #363c46;
-  --danger-bg: #2a191e;
+  --surface: #121923;
+  --surface-soft: #192331;
+  --surface-accent: #202d3d;
+  --header-surface: #101720f5;
+  --hero-glow: #17243a;
+  --accent-text: #9bbaff;
+  --label-text: #d8e1ed;
+  --field-border: #39485c;
+  --danger-bg: #301d25;
   --danger-text: #ff9aaa;
   --feedback-bg: #13221a;
   --feedback-border: #294735;
@@ -207,6 +207,13 @@ a:focus-visible { outline: 3px solid #86aaf0; outline-offset: 5px; border-radius
 [data-theme="dark"] .status { background: var(--surface-soft); color: var(--ink); }
 [data-theme="dark"] .bubble.feedback { background: var(--feedback-bg); border-color: var(--feedback-border); color: #c8f0d8; }
 [data-theme="dark"] .bubble.user { background: #254f9e; color: #fff; }
+[data-theme="dark"] .practice-preview { background: transparent; }
+[data-theme="dark"] .practice-preview > div {
+  background: #141d29;
+  border-color: #2a394c;
+  border-radius: 13px;
+  padding: 12px;
+}
 [data-theme="dark"] .practice-preview strong { color: var(--ink); }
 [data-theme="dark"] .practice-preview p { color: var(--muted); }
 [data-theme="dark"] .practice-preview span { color: var(--accent-text); }
