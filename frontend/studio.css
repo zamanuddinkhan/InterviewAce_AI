@@ -225,6 +225,14 @@
 .assessment-setting-grid>label { min-width:0; margin:0; }
 .assessment-setting-grid>.language-options { grid-column:span 2; align-self:stretch; }
 .assessment-setting-grid>.inline-option { grid-column:1/-1; }
+.assessment-setting-grid>.language-options { grid-column:1/-1; }
+.assessment-setting-grid>.inline-option { align-items:center; }
+.assessment-clock { display:flex; align-items:center; justify-content:center; gap:9px; min-width:max-content; white-space:nowrap; }
+.assessment-clock .small { white-space:nowrap; }
+.editor-save-controls { display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
+.editor-save-controls #codeSaveStatus { padding:0; }
+@media(max-width:850px) { .candidate-code-layout { grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr); gap:14px; } }
+@media(max-width:680px) { .candidate-code-layout { grid-template-columns:minmax(0,1fr); } }
 @media(max-width:1100px) {
   .peer-layout[data-tab="live"] { grid-template-columns:minmax(0,1fr) minmax(250px,.8fr); grid-template-areas:"tabs tabs" "main video" "conversation conversation"; }
   .peer-layout[data-tab="coding"],.peer-layout[data-tab="resources"],.peer-layout[data-tab="feedback"] { grid-template-columns:minmax(0,1fr); grid-template-areas:"tabs" "main" "video"; }
