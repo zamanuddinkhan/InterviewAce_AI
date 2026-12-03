@@ -232,7 +232,7 @@
 .editor-save-controls { display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
 .editor-save-controls #codeSaveStatus { padding:0; }
 @media(max-width:850px) { .candidate-code-layout { grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr); gap:14px; } }
-@media(max-width:680px) { .candidate-code-layout { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:680px) { .candidate-code-layout { grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr); gap:10px; } .problem-detail { padding:12px; } }
 @media(max-width:1100px) {
   .peer-layout[data-tab="live"] { grid-template-columns:minmax(0,1fr) minmax(250px,.8fr); grid-template-areas:"tabs tabs" "main video" "conversation conversation"; }
   .peer-layout[data-tab="coding"],.peer-layout[data-tab="resources"],.peer-layout[data-tab="feedback"] { grid-template-columns:minmax(0,1fr); grid-template-areas:"tabs" "main" "video"; }
