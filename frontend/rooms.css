@@ -155,6 +155,22 @@ details {
   margin-top:18px
 }
 
+.account-actions {
+  display:grid;
+  grid-template-columns:repeat(2, minmax(0, 1fr));
+  gap:10px;
+  margin-top:18px
+}
+
+.account-actions .full {
+  width:100%;
+  min-width:0;
+  margin:0;
+  padding-inline:10px;
+  white-space:normal;
+  line-height:1.35
+}
+
 summary {
   cursor:pointer;
   font-weight:650;
@@ -237,6 +253,10 @@ button:focus-visible,summary:focus-visible {
 }
 
 @media(max-width:500px) {
+  .account-actions {
+    grid-template-columns:1fr
+  }
+
   .videos {
     grid-template-columns:1fr
   }
