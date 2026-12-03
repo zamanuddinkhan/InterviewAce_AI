@@ -236,6 +236,49 @@
 .editor-save-controls #codeSaveStatus { padding:0; }
 @media(max-width:850px) { .candidate-code-layout { grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr); gap:14px; } }
 @media(max-width:680px) { .candidate-code-layout { grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr); gap:10px; } .problem-detail { padding:12px; } }
+
+/* Assessment workspace: scroll the prompt and editor independently. */
+.candidate-code-layout { grid-template-columns:minmax(0,2fr) minmax(0,3fr); align-items:stretch; gap:16px; }
+.problem-detail,.code-console { max-height:min(72vh,760px); overflow:auto; }
+.code-console { display:grid; align-content:start; gap:14px; }
+.code-editor-card { min-width:0; padding:20px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); box-shadow:0 10px 28px #10223812; }
+.code-editor-heading { margin-bottom:14px; padding-bottom:12px; border-bottom:1px solid var(--line); }
+.code-editor-heading h3 { margin:0; font-size:20px; letter-spacing:-.3px; }
+.code-editor-card .code-toolbar { align-items:end; gap:12px; }
+.editor-save-controls { flex:0 1 auto; }
+.editor-instruction-row { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:10px 0 8px; }
+.editor-instruction-row p { min-width:0; margin:0; line-height:1.5; }
+.run-editor-button { flex:0 0 auto; min-height:40px; padding:8px 16px; border:1px solid #8b5cf6; border-radius:9px; background:#fff; color:#7040d6; font-weight:700; }
+.run-editor-button:hover { background:#f5f0ff; box-shadow:0 3px 10px #7040d620; }
+.editor-code-label { display:block; margin:0 0 6px!important; font-size:12px!important; }
+#codingPanel .code-editor-card .code-editor-shell { height:320px; min-height:240px; resize:vertical; overflow:auto; border-radius:9px; }
+#codingPanel .code-editor-card .code-line-numbers,
+#codingPanel .code-editor-card .code-highlight,
+#codingPanel .code-editor-card .code-editor { height:100%; min-height:100%; }
+#codingPanel .code-editor-card .code-editor-shell .code-editor { resize:none; }
+#codingPanel .code-editor-card .code-highlight { padding:14px; white-space:pre; }
+.code-highlight-line { display:block; min-width:100%; min-height:1.6em; box-sizing:border-box; margin:0 -14px; padding:0 14px; }
+.code-highlight-line.is-current { background:#263449; }
+.tok-keyword { color:#ff6b8a; }
+.tok-function { color:#82aaff; }
+.code-editor-footer { display:flex; justify-content:flex-end; align-items:center; gap:10px; margin-top:14px; }
+.cancel-editor-button { min-height:40px; padding:8px 12px; border:0; background:transparent; color:#7040d6; font-weight:700; }
+.cancel-editor-button:hover { text-decoration:underline; }
+.save-editor-button { min-height:40px; padding:8px 18px; border:0; border-radius:9px; background:#ff4d1f; color:#fff; font-weight:750; }
+.save-editor-button:hover { background:#e94117; box-shadow:0 4px 12px #ff4d1f35; }
+.editor-followup { min-width:0; }
+.editor-followup > .room-actions { justify-content:flex-end; margin:0 0 10px; }
+.editor-followup .execution-results { margin-top:0; }
+@media(max-width:900px) {
+  .candidate-code-layout { grid-template-columns:minmax(0,1fr); }
+  .problem-detail,.code-console { max-height:none; overflow:visible; }
+}
+@media(max-width:600px) {
+  .code-editor-card { padding:14px; }
+  .code-editor-card .code-toolbar { align-items:stretch; flex-direction:column; }
+  .editor-save-controls { justify-content:space-between; }
+  .editor-instruction-row { align-items:flex-start; }
+}
 @media(max-width:1100px) {
   .peer-layout[data-tab="live"] { grid-template-columns:minmax(0,1fr) minmax(250px,.8fr); grid-template-areas:"tabs tabs" "main video" "conversation conversation"; }
   .peer-layout[data-tab="coding"],.peer-layout[data-tab="resources"],.peer-layout[data-tab="feedback"] { grid-template-columns:minmax(0,1fr); grid-template-areas:"tabs" "main" "video"; }

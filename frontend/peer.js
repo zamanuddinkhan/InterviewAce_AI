@@ -1,7 +1,7 @@
 'use strict';
 window.Peer = (() => {
   let mounted = false, room = null, socket = null, stream = null, pc = null, recorder = null;
-  let reconnect = null, codeDebounce = null, assessmentTicker = null, codeAutosave = true, candidates = [], recordingChunks = [], lastStatus = '', refreshing = false, refreshAgain = false, connecting = false;
+  let reconnect = null, codeDebounce = null, assessmentTicker = null, codeAutosave = true, codeEditCheckpoint = '', candidates = [], recordingChunks = [], lastStatus = '', refreshing = false, refreshAgain = false, connecting = false;
   let mounting = null, roomTab = 'live', devices = null, makingOffer = false, ignoreOffer = false, problemDraftActive = false, syncedProblemState = '';
   let remoteStream = null, previewUrl = null;
   const deletionTimers = new Map();
@@ -40,6 +40,9 @@ window.Peer = (() => {
     el('languageSelect').value = selected;
     el('languageBadge').textContent = languageLabel(selected);
     el('codeEditorLabel').textContent = `${languageLabel(selected)} editor`;
+    el('editorInstruction').textContent = selected==='python'
+      ? 'Write your solution in Python. Read input using input().'
+      : `Write your solution in ${languageLabel(selected)}. Read input from standard input.`;
     el('peerCode').setAttribute('aria-label', `${languageLabel(selected)} source code`);
     if (announce && room) {
       const previewProblem=room.role==='interviewer'?(room.problem||problemDraft()):room.problem;
@@ -75,7 +78,34 @@ window.Peer = (() => {
     finally { if (button) button.disabled = false; if (room) controls(); }
   };
   function escapeCode(text){return text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');}
-  function renderSyntaxHighlight(){const code=el('peerCode'),layer=el('peerCodeHighlight');if(!code||!layer)return;const keywords={python:'and as assert async await break class continue def del elif else except False finally for from global if import in is lambda None nonlocal not or pass raise return True try while with yield',javascript:'async await break case catch class const continue debugger default delete do else export extends false finally for from function if import in instanceof let new null return static super switch this throw true try typeof undefined var void while yield',c:'auto break case char const continue default do double else enum extern float for goto if int long register return short signed sizeof static struct switch typedef union unsigned void volatile while',cpp:'alignas auto bool break case char class const continue default delete do double else enum explicit extern false float for friend goto if inline int long namespace new nullptr private protected public register return short signed sizeof static struct switch template this throw true try typedef typename union unsigned using virtual void volatile while'};const language=el('languageSelect').value;const words=(keywords[language]||keywords.python).split(' ');const pattern=/(#.*$|\/\*[\s\S]*?\*\/|\/\/.*$|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b\d+(?:\.\d+)?\b|\b[A-Za-z_$][\w$]*\b)/gm;let html='',last=0,match;while((match=pattern.exec(code.value))){html+=escapeCode(code.value.slice(last,match.index));const token=match[0],cls=/^(#|\/\/|\/\*)/.test(token)?'tok-comment':/^["']/.test(token)?'tok-string':/^\d/.test(token)?'tok-number':words.includes(token)?'tok-keyword':'tok-plain';html+='<span class="'+cls+'">'+escapeCode(token)+'</span>';last=pattern.lastIndex;}html+=escapeCode(code.value.slice(last));layer.innerHTML=html+'\n';layer.scrollTop=code.scrollTop;layer.scrollLeft=code.scrollLeft;}
+  // Tokenize one editor line at a time so the caret's line can receive its own background.
+  function renderSyntaxHighlight() {
+    const code=el('peerCode'),layer=el('peerCodeHighlight');
+    if(!code||!layer)return;
+    const keywords={
+      python:'and as assert async await break class continue def del elif else except False finally for from global if import in is lambda None nonlocal not or pass raise return True try while with yield',
+      javascript:'async await break case catch class const continue debugger default delete do else export extends false finally for from function if import in instanceof let new null return static super switch this throw true try typeof undefined var void while yield',
+      c:'auto break case char const continue default do double else enum extern float for goto if int long register return short signed sizeof static struct switch typedef union unsigned void volatile while',
+      cpp:'alignas auto bool break case char class const continue default delete do double else enum explicit extern false float for friend goto if inline int long namespace new nullptr private protected public register return short signed sizeof static struct switch template this throw true try typedef typename union unsigned using virtual void volatile while'
+    };
+    const words=(keywords[el('languageSelect').value]||keywords.python).split(' ');
+    const lines=code.value.split('\n');
+    const currentLine=code.value.slice(0,code.selectionStart).split('\n').length-1;
+    const pattern=/(#.*$|\/\*[\s\S]*?\*\/|\/\/.*$|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b\d+(?:\.\d+)?\b|\b[A-Za-z_$][\w$]*\b)/g;
+    layer.innerHTML=lines.map((line,index)=>{
+      let html='',last=0,match;
+      pattern.lastIndex=0;
+      while((match=pattern.exec(line))){
+        html+=escapeCode(line.slice(last,match.index));
+        const token=match[0],next=line.slice(pattern.lastIndex).match(/^\s*\(/);
+        const cls=/^(#|\/\/|\/\*)/.test(token)?'tok-comment':/^["']/.test(token)?'tok-string':/^\d/.test(token)?'tok-number':words.includes(token)?'tok-keyword':next?'tok-function':'tok-plain';
+        html+='<span class="'+cls+'">'+escapeCode(token)+'</span>';last=pattern.lastIndex;
+      }
+      html+=escapeCode(line.slice(last))||' ';
+      return '<span class="code-highlight-line'+(index===currentLine?' is-current':'')+'">'+html+'</span>';
+    }).join('\n')+'\n';
+    layer.scrollTop=code.scrollTop;layer.scrollLeft=code.scrollLeft;
+  }
   function updateEditorLineNumbers() {
     const editor = el('peerCode'), gutter = el('peerLineNumbers');
     if (!editor || !gutter) return;
@@ -130,7 +160,7 @@ window.Peer = (() => {
   async function show() {
     if (!mounted) {
       if (!mounting) mounting = (async () => {
-      const markup = await fetch('/assets/peer.html?v=3.5.7').then(r => { if (!r.ok) throw new Error('Workspace could not load. Refresh to try again.'); return r.text(); });
+      const markup = await fetch('/assets/peer.html?v=3.5.8').then(r => { if (!r.ok) throw new Error('Workspace could not load. Refresh to try again.'); return r.text(); });
       const wrapper = document.createElement('div'); wrapper.id = 'peerWorkspace'; wrapper.innerHTML = markup;
       const solo = document.createElement('section'); solo.className = 'solo-studio'; solo.id='soloStudio';
       while (el('workspace').firstChild) solo.append(el('workspace').firstChild);
@@ -171,6 +201,7 @@ window.Peer = (() => {
     const assessmentExpired=!!room.problem?.assessment_deadline_at&&Number(room.problem.assessment_deadline_at)<=Date.now()/1000;el('runCode').disabled=el('submitCode').disabled=!active||!candidate||!room.problem||submitted||assessmentExpired;
     el('peerCode').readOnly=!candidate||!active||!!submitted||assessmentExpired;
     el('autosaveToggle').disabled=!candidate||!active||!!submitted||assessmentExpired;
+    el('saveCode').disabled=el('cancelCode').disabled=!candidate||!active||!!submitted||assessmentExpired;
     el('enableMedia').disabled=ended;
     el('callPeer').disabled=ended || !room.candidate_joined || socket?.readyState!==WebSocket.OPEN;
     const callState = pc?.connectionState;
@@ -740,8 +771,14 @@ window.Peer = (() => {
       if(codeAutosave)saveCodeNow();
       else {clearTimeout(codeDebounce);el('codeSaveStatus').textContent='Autosave off · changes not synced';}
     };
+    el('saveCode').onclick=saveCodeNow;
+    el('cancelCode').onclick=()=>{clearTimeout(codeDebounce);el('peerCode').value=codeEditCheckpoint;updateEditorLineNumbers();if(codeAutosave)saveCodeNow();else el('codeSaveStatus').textContent='Changes canceled · saved version restored';};
     updateEditorLineNumbers();
+    el('peerCode').addEventListener('focus',()=>{codeEditCheckpoint=el('peerCode').value;});
     el('peerCode').oninput=()=>{updateEditorLineNumbers();scheduleCodeSave();};
+    el('peerCode').addEventListener('keyup',renderSyntaxHighlight);
+    el('peerCode').addEventListener('click',renderSyntaxHighlight);
+    el('peerCode').addEventListener('select',renderSyntaxHighlight);
     el('peerCode').onscroll=()=>{updateEditorLineNumbers();const layer=el('peerCodeHighlight');layer.scrollTop=el('peerCode').scrollTop;layer.scrollLeft=el('peerCode').scrollLeft;};
     for (const [id, final] of [['runCode',false],['submitCode',true]]) el(id).onclick = action(async () => { el('codeResults').textContent = 'Running in the local sandbox…'; try { const result = await request('/execute', {source:el('peerCode').value,language:el('languageSelect').value,final}); renderExecutionResults(result); await refresh(); } catch(e) { el('codeResults').textContent = e.message; throw e; } });
     el('peerChatForm').onsubmit = action(async () => { send({type:'chat',text:el('peerMessage').value}); el('peerMessage').value = ''; });
