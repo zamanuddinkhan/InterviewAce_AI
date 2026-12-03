@@ -41,11 +41,15 @@ window.Peer = (() => {
     el('languageBadge').textContent = languageLabel(selected);
     el('codeEditorLabel').textContent = `${languageLabel(selected)} editor`;
     el('peerCode').setAttribute('aria-label', `${languageLabel(selected)} source code`);
-    if (announce && room?.problem) {
-      el('peerCode').value = languageStarter(selected, room.problem);
+    if (announce && room) {
+      const previewProblem=room.role==='interviewer'?(room.problem||problemDraft()):room.problem;
+      if (!previewProblem) return;
+      el('peerCode').value = languageStarter(selected, previewProblem);
       updateEditorLineNumbers();
-      room.problem = {...room.problem, language: selected};
-      scheduleCodeSave();
+      if (room.role==='candidate'&&room.problem) {
+        room.problem = {...room.problem, language: selected};
+        scheduleCodeSave();
+      }
     }
   }
   function saveCodeNow() {
@@ -126,7 +130,7 @@ window.Peer = (() => {
   async function show() {
     if (!mounted) {
       if (!mounting) mounting = (async () => {
-      const markup = await fetch('/assets/peer.html?v=3.5.5').then(r => { if (!r.ok) throw new Error('Workspace could not load. Refresh to try again.'); return r.text(); });
+      const markup = await fetch('/assets/peer.html?v=3.5.6').then(r => { if (!r.ok) throw new Error('Workspace could not load. Refresh to try again.'); return r.text(); });
       const wrapper = document.createElement('div'); wrapper.id = 'peerWorkspace'; wrapper.innerHTML = markup;
       const solo = document.createElement('section'); solo.className = 'solo-studio'; solo.id='soloStudio';
       while (el('workspace').firstChild) solo.append(el('workspace').firstChild);
@@ -302,10 +306,11 @@ window.Peer = (() => {
     el('peerEnd').classList.toggle('hidden', !interviewer || room.status === 'completed');
     el('documentKind').querySelector('[value=resume]').disabled = interviewer;
     if (interviewer) el('documentKind').value = 'resource';
+    const previewing=interviewer&&(!room.problem||problemDraftActive);
     const enabledLanguages=room.problem?.allowed_languages||['python','javascript','c','cpp'];const language=enabledLanguages.includes(room.problem?.language)?room.problem.language:enabledLanguages.includes(room.problem?.default_language)?room.problem.default_language:enabledLanguages[0]||'python';setLanguage(language,false);
     for(const option of el('languageSelect').options)option.disabled=!enabledLanguages.includes(option.value);
-    el('languageSelect').disabled=interviewer||room.status!=='active';el('peerCode').readOnly=interviewer||room.status!=='active';if(document.activeElement!==el('peerCode')||interviewer)el('peerCode').value=room.code;updateEditorLineNumbers();
-    const previewing=interviewer&&(!room.problem||problemDraftActive);const problem=previewing?problemDraft():room.problem;
+    el('languageSelect').disabled=!previewing&&(interviewer||room.status!=='active');el('peerCode').readOnly=interviewer||room.status!=='active';if(document.activeElement!==el('peerCode')||interviewer)el('peerCode').value=room.code;updateEditorLineNumbers();
+    const problem=previewing?problemDraft():room.problem;
     el('sharedProblemTitle').textContent=problem?.title||(previewing?'Problem preview':'Waiting for a problem');el('sharedProblemMeta').textContent=problem?(problem.topic||'Algorithms')+' · '+(problem.difficulty||'medium').toUpperCase():'';
     el('sharedProblemStatement').textContent=problem?.statement||'';el('sharedProblemConstraints').textContent=problem?.constraints||'No constraints provided.';renderExamples(el('sharedProblemTests'),problem?.tests||[]);
     updateAssessmentClock();
